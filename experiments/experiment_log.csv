@@ -21,3 +21,19 @@ timestamp,command,mode,task_type,target_object,destination,grasp_verified,placem
 2026-11-05 16:59:23,move the blue cube to the right of the red cube,closed_loop_verified,pick_and_place,blue_cube,to the right of the red cube,True,True,0,0.972,19.99,True,Execution complete and verified
 2026-11-05 17:10:10,blue cube on the Red Cube,closed_loop_verified,pick_and_place,blue_cube,on top of red_cube,True,True,0,10.51,40.89,True,Execution complete and verified
 2026-11-05 17:13:00,blue cube inside the box,closed_loop_verified,pick_and_place,blue_cube,box,True,True,0,1.762,43.53,True,Execution complete and verified
+2026-11-05 17:26:01,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-11-05 17:38:17,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-11-05 17:38:39,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-11-06 10:14:27,place the red cube inside the box,closed_loop_verified,pick_and_place,red_cube,box,True,True,0,3.916,44.17,True,Execution complete and verified
+2026-11-06 10:33:48,PLACE A RED CUBE INSIDE THE BOX,closed_loop_verified,pick_and_place,red_cube,box,True,True,0,15.001,40.39,True,Execution complete and verified
+2026-11-06 10:37:52,blue cube inside the box,closed_loop_verified,pick_and_place,blue_cube,box,True,True,0,4.638,39.26,True,Execution complete and verified
+2026-11-06 12:08:56,place the blue cube on the purple glass,closed_loop_verified,pick_and_place,blue_cube,on top of the purple glass,True,True,0,5.481,41.57,True,Execution complete and verified
+2026-11-06 12:10:54,place the blue cube on the purple glass,closed_loop_verified,pick_and_place,blue_cube,on top of the purple glass,True,True,0,5.058,41.87,True,Execution complete and verified
+2026-12-01 22:22:02,place the blue cube on the purple glass,closed_loop_verified,pick_and_place,blue_cube,on top of the purple glass,True,True,0,2.158,38.21,True,Execution complete and verified
+2026-12-01 22:23:08,place the cubes on each other,closed_loop_verified,pick_and_place,red_cube,on top of each other,True,True,0,2.328,39.48,True,Execution complete and verified
+2026-12-01 22:24:14,place the red cube on blue cube,closed_loop_verified,pick_and_place,red_cube,on top of blue cube,False,False,1,2.128,0.0,False,"Trajectory planning failed: Waypoint 'pre_place' failed safety validation: Target exceeds maximum reach (r=0.332m, max=0.32m)."
+2026-12-01 22:28:36,place the blue cube on the red cube,closed_loop_verified,pick_and_place,blue_cube,on top of the red cube,True,True,0,2.153,39.78,True,Execution complete and verified
+2026-12-01 22:29:46,place the bottle inside the box,closed_loop_verified,pick_and_place,bottle,box,True,True,0,2.158,39.73,True,Execution complete and verified
+2026-12-07 10:28:20,place all cubes inside the box,closed_loop_verified,pick_and_place,red_cube,box,True,True,0,30.337,19.75,True,Execution complete and verified
+2026-12-07 10:33:17,how many cubes are present on the table,closed_loop_verified,inspect,cubes,the table,True,True,0,2.195,19.75,True,Execution complete and verified
+2026-12-07 10:52:32,place the red cube inside the box,closed_loop_verified,pick_and_place,red_cube,box,True,True,0,6.287,19.82,True,Execution complete and verified

@@ -1,0 +1,5 @@
+timestamp,trial_id,task_name,start_room,target_room_or_object,navigation_mode,success,time_taken_s,distance_walked_m,collisions_count,critical_hazards_avoided,ocr_accuracy,latency_ms,notes
+2026-11-05 17:36:44,assistive_verify_001,Full Verification Suite,living_room,bedroom,VLM_GUIDED,False,3.4,5.8,0,2,1.0,85.0,Passed 9/11 verification tests.
+2026-11-05 17:37:19,assistive_verify_001,Full Verification Suite,living_room,bedroom,VLM_GUIDED,False,3.4,5.8,0,2,1.0,85.0,Passed 10/11 verification tests.
+2026-11-05 17:37:49,assistive_verify_001,Full Verification Suite,living_room,bedroom,VLM_GUIDED,True,3.4,5.8,0,2,1.0,85.0,Passed 11/11 verification tests.
+2026-11-05 17:38:40,assistive_verify_001,Full Verification Suite,living_room,bedroom,VLM_GUIDED,True,3.4,5.8,0,2,1.0,85.0,Passed 11/11 verification tests.

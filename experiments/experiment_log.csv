@@ -37,3 +37,18 @@ timestamp,command,mode,task_type,target_object,destination,grasp_verified,placem
 2026-12-07 10:28:20,place all cubes inside the box,closed_loop_verified,pick_and_place,red_cube,box,True,True,0,30.337,19.75,True,Execution complete and verified
 2026-12-07 10:33:17,how many cubes are present on the table,closed_loop_verified,inspect,cubes,the table,True,True,0,2.195,19.75,True,Execution complete and verified
 2026-12-07 10:52:32,place the red cube inside the box,closed_loop_verified,pick_and_place,red_cube,box,True,True,0,6.287,19.82,True,Execution complete and verified
+2026-12-26 20:38:40,place the blue cube on the purple glass,closed_loop_verified,pick_and_place,blue_cube,on top of the purple glass,True,True,0,36.235,19.76,True,Execution complete and verified
+2026-12-26 20:51:44,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-12-26 20:52:46,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-12-26 20:54:25,pick up the blue cube,closed_loop_verified,pick,blue_cube,lift,True,True,0,2.706,7.88,True,Picked up blue_cube
+2026-12-26 20:55:16,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-12-26 20:55:59,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-12-26 21:17:48,put the apple inside the box,closed_loop_verified,pick,apple,lift,True,True,0,2.697,7.86,True,Picked up apple
+2026-12-26 21:18:07,put the apple back in the bowl,closed_loop_verified,pick,apple,lift,True,True,0,2.698,16.92,True,Picked up apple
+2026-12-26 21:19:06,put the apple inside the box,closed_loop_verified,pick_and_place,apple,inside the box,True,True,0,2.666,17.34,True,Execution complete and verified
+2026-12-26 21:19:26,put the apple back in the bowl,closed_loop_verified,pick_and_place,apple,bowl,True,True,0,2.662,17.33,True,Execution complete and verified
+2026-12-26 21:20:13,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial
+2026-12-26 22:00:28,place apple on blue cube,closed_loop_verified,pick_and_place,apple,on blue cube,True,True,0,12.611,17.3,True,Execution complete and verified
+2026-12-26 22:01:37,place apple and blue cube together already on each other on red cube,closed_loop_verified,pick_and_place,apple,on top of blue_cube,True,True,0,3.834,33.69,True,Execution complete and verified
+2026-12-26 22:03:02,place the bottle inside the bowl,closed_loop_verified,pick_and_place,bottle,inside the bowl,True,True,0,3.99,17.34,True,Execution complete and verified
+2026-12-26 22:09:12,test command verification,closed_loop_verified,pick_and_place,blue_cube,glass2,True,True,0,0.45,8.2,True,Unit test execution trial

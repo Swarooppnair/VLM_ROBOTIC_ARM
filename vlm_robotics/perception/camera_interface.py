@@ -62,9 +62,7 @@ class CameraInterface:
         Get camera extrinsic position and 3x3 rotation matrix in world coordinates.
         Returns: (pos, rot_mat)
         """
-        pos = self.env.data.cam_xpos[self.cam_id].copy()
-        rot_mat = self.env.data.cam_xmat[self.cam_id].reshape(3, 3).copy()
-        return pos, rot_mat
+        return self.env.get_camera_extrinsics(self.cam_id)
 
     def project_world_to_pixel(self, world_pt: np.ndarray) -> Tuple[int, int, float]:
         """

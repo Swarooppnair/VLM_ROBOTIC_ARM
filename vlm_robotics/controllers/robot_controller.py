@@ -20,6 +20,8 @@ class RobotController:
         self.env = env
         self.model = env.model
         self.data = env.data
+        # Private MjData instance for IK calculations so live simulation data/stack is never touched concurrently
+        self.ik_data = mujoco.MjData(self.model)
         self.ee_id = env.ee_body_id
         self.site_id = getattr(env, "grasp_site_id", -1)
         self.joint_ids = env.arm_joint_ids
@@ -31,6 +33,64 @@ class RobotController:
         self.q_min = np.array([JOINT_LIMITS[f"joint{i}"][0] for i in range(1, 5)])
         self.q_max = np.array([JOINT_LIMITS[f"joint{i}"][1] for i in range(1, 5)])
 
+    def _run_ik_from_seed(
+        self,
+        target_pos: np.ndarray,
+        q_seed: np.ndarray,
+        qpos_snapshot: np.ndarray,
+        qvel_snapshot: np.ndarray,
+        max_steps: int,
+        tol: float,
+        damping: float,
+    ) -> Tuple[np.ndarray, bool, float]:
+        """Run DLS IK on the private ik_data buffer without touching live simulation state."""
+        self.ik_data.qpos[:] = qpos_snapshot
+        self.ik_data.qvel[:] = qvel_snapshot
+
+        target_yaw = np.arctan2(target_pos[1], target_pos[0])
+        q_current = q_seed.copy()
+        q_current[0] = np.clip(target_yaw, self.q_min[0], self.q_max[0])
+
+        for i in range(4):
+            self.ik_data.qpos[self.qpos_adrs[i]] = q_current[i]
+        mujoco.mj_forward(self.model, self.ik_data)
+
+        success = False
+        error_norm = float("inf")
+
+        for _ in range(max_steps):
+            if self.site_id != -1:
+                current_pos = self.ik_data.site_xpos[self.site_id]
+            else:
+                current_pos = self.ik_data.xpos[self.ee_id]
+            err = target_pos - current_pos
+            error_norm = float(np.linalg.norm(err))
+
+            if error_norm < tol:
+                success = True
+                break
+
+            jacp = np.zeros((3, self.model.nv))
+            if self.site_id != -1:
+                mujoco.mj_jacSite(self.model, self.ik_data, jacp, None, self.site_id)
+            else:
+                mujoco.mj_jac(self.model, self.ik_data, jacp, None, current_pos, self.ee_id)
+
+            J = jacp[:, self.dof_adrs]
+            JJT = J @ J.T
+            damped_inv = np.linalg.inv(JJT + damping * np.eye(3))
+            J_pinv = J.T @ damped_inv
+            dq = J_pinv @ err
+
+            q_current += 0.5 * dq
+            q_current = np.clip(q_current, self.q_min, self.q_max)
+
+            for i in range(4):
+                self.ik_data.qpos[self.qpos_adrs[i]] = q_current[i]
+            mujoco.mj_forward(self.model, self.ik_data)
+
+        return q_current, success, error_norm
+
     def solve_ik(
         self,
         target_pos: np.ndarray,
@@ -41,70 +101,25 @@ class RobotController:
     ) -> Tuple[np.ndarray, bool, float]:
         """
         Solve inverse kinematics for the target 3D position using Damped Least Squares (DLS).
+        Uses a thread-safe snapshot and private ik_data buffer to avoid MuJoCo mjData contention.
         Returns: (q_solution, success, residual_error)
         """
-        # Save current state to restore after IK calculation
-        qpos_backup = self.data.qpos.copy()
-        qvel_backup = self.data.qvel.copy()
+        qpos_snapshot, qvel_snapshot = self.env.get_qpos_qvel()
+        seed = q_init.copy() if q_init is not None else self.get_current_joint_positions()
 
-        # Target base yaw angle directly from (x, y)
-        target_yaw = np.arctan2(target_pos[1], target_pos[0])
+        q_sol, success, error_norm = self._run_ik_from_seed(
+            target_pos, seed, qpos_snapshot, qvel_snapshot, max_steps, tol, damping
+        )
+        # Retry from READY_POSE if current configuration hit a local minimum
+        if not success and error_norm > 0.005:
+            q_alt, ok_alt, err_alt = self._run_ik_from_seed(
+                target_pos, np.array(READY_POSE, dtype=np.float64),
+                qpos_snapshot, qvel_snapshot, max_steps, tol, damping
+            )
+            if ok_alt or err_alt < error_norm:
+                return q_alt, ok_alt, err_alt
 
-        if q_init is not None:
-            q_current = q_init.copy()
-        else:
-            q_current = self.get_current_joint_positions().copy()
-        q_current[0] = target_yaw
-
-        for i in range(4):
-            self.data.qpos[self.qpos_adrs[i]] = q_current[i]
-        mujoco.mj_forward(self.model, self.data)
-
-        success = False
-        error_norm = float("inf")
-
-        for _ in range(max_steps):
-            if self.site_id != -1:
-                current_pos = self.data.site_xpos[self.site_id]
-            else:
-                current_pos = self.data.xpos[self.ee_id]
-            err = target_pos - current_pos
-            error_norm = np.linalg.norm(err)
-
-            if error_norm < tol:
-                success = True
-                break
-
-            # Compute translation Jacobian for grasp site / end-effector
-            jacp = np.zeros((3, self.model.nv))
-            if self.site_id != -1:
-                mujoco.mj_jacSite(self.model, self.data, jacp, None, self.site_id)
-            else:
-                mujoco.mj_jac(self.model, self.data, jacp, None, current_pos, self.ee_id)
-
-            # Extract arm joint DOF columns
-            J = jacp[:, self.dof_adrs]
-
-            # Damped Least Squares: J_pinv = J.T @ (J @ J.T + lambda^2 * I)^-1
-            JJT = J @ J.T
-            damped_inv = np.linalg.inv(JJT + damping * np.eye(3))
-            J_pinv = J.T @ damped_inv
-            dq = J_pinv @ err
-
-            # Step and clamp to limits
-            q_current += 0.5 * dq
-            q_current = np.clip(q_current, self.q_min, self.q_max)
-
-            for i in range(4):
-                self.data.qpos[self.qpos_adrs[i]] = q_current[i]
-            mujoco.mj_forward(self.model, self.data)
-
-        # Restore simulation state
-        self.data.qpos[:] = qpos_backup
-        self.data.qvel[:] = qvel_backup
-        mujoco.mj_forward(self.model, self.data)
-
-        return q_current, success, error_norm
+        return q_sol, success, error_norm
 
     def get_current_joint_positions(self) -> np.ndarray:
         return self.env.get_arm_joint_positions()

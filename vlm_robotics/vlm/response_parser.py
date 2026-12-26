@@ -8,7 +8,7 @@ from typing import Dict, Any, Tuple, Optional
 class VLMResponseParser:
     """Extracts, validates, and sanitizes JSON responses from local VLM."""
 
-    ALLOWED_TASKS = {"pick_and_place", "pyramid", "stack", "line", "sort", "pick", "inspect", "home", "status", "multi_step"}
+    ALLOWED_TASKS = {"pick_and_place", "pyramid", "stack", "line", "sort", "clear", "multi_step", "pick", "inspect", "home", "status"}
 
     @classmethod
     def extract_json(cls, raw_text: str) -> Optional[Dict[str, Any]]:
@@ -56,13 +56,19 @@ class VLMResponseParser:
             task = "pyramid"
         elif "line" in task or "row" in task:
             task = "line"
-        elif "stack" in task or "tower" in task or ("build" in task and "pyramid" not in task):
+        elif "stack" in task or "tower" in task or "building" in task or "construct" in task or ("build" in task and "pyramid" not in task):
             task = "stack"
+        elif "clear" in task:
+            task = "clear"
+        elif "sort" in task:
+            task = "sort"
+        elif "multi" in task and "step" in task:
+            task = "multi_step"
         elif "pick" in task and ("place" in task or "move" in task):
             task = "pick_and_place"
-        elif "pick" in task or "grab" in task or "grasp" in task:
+        elif "pick" in task or "grab" in task or "grasp" in task or "lift" in task:
             task = "pick"
-        elif "inspect" in task or "identify" in task or "look" in task:
+        elif "inspect" in task or "identify" in task or "look" in task or "describe" in task:
             task = "inspect"
         elif "home" in task or "reset" in task:
             task = "home"
@@ -79,24 +85,51 @@ class VLMResponseParser:
             target_obj = str(target_obj).lower().replace(" ", "_")
 
         destination = parsed.get("destination")
-        if destination:
-            destination = str(destination).lower()
+        if destination is not None:
+            destination = str(destination).strip().lower() or None
 
         # If destination is present and task is pick, promote to pick_and_place
         if destination and task == "pick":
             task = "pick_and_place"
 
-        # For pick / pick_and_place, an object is required
-        if task in ("pick", "pick_and_place") and not target_obj:
-            return False, "Task requires an 'object' specification.", {}
+        # If steps array is present for multi_step, sanitize each step
+        raw_steps = parsed.get("steps")
+        steps = None
+        if isinstance(raw_steps, list) and raw_steps:
+            steps = []
+            for st in raw_steps:
+                if isinstance(st, dict):
+                    st_task = str(st.get("task", "pick_and_place")).lower()
+                    st_obj = st.get("object")
+                    st_dest = st.get("destination")
+                    steps.append({
+                        "task": st_task,
+                        "object": str(st_obj).lower().replace(" ", "_") if st_obj else None,
+                        "destination": str(st_dest).strip().lower() if st_dest else None,
+                    })
+            if len(steps) > 1 and task not in ("pyramid", "stack", "line", "sort", "clear"):
+                task = "multi_step"
+
+        # Note: allow pick / pick_and_place without object ONLY if caller checks held object or fallback
+        if task in ("pick", "pick_and_place") and not target_obj and not steps:
+            if not destination:
+                return False, "Task requires an 'object' specification.", {}
+
+        target_objects = parsed.get("target_objects")
+        if isinstance(target_objects, list):
+            target_objects = [str(x).lower().replace(" ", "_") for x in target_objects if x]
 
         validated = {
             "task": task,
             "object": target_obj,
             "object_type": parsed.get("object_type"),
-            "target_objects": parsed.get("target_objects"),
+            "target_objects": target_objects,
+            "category": parsed.get("category"),
+            "side": parsed.get("side"),
             "destination": destination,
             "spatial_relation": parsed.get("spatial_relation"),
+            "steps": steps,
+            "answer": parsed.get("answer"),
             "box_2d": parsed.get("box_2d"),
             "base_object": parsed.get("base_object"),
             "stacked_objects": parsed.get("stacked_objects"),

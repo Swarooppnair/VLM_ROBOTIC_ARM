@@ -82,7 +82,7 @@ KNOWN_OBJECTS = {
         "type": "cube",
         "color": "orange",
         "dimensions": [0.03, 0.03, 0.03],
-        "default_pos": [0.26, 0.03, 0.015],
+        "default_pos": [0.22, 0.01, 0.015],
     },
     "bottle": {
         "body_name": "bottle",
@@ -96,7 +96,7 @@ KNOWN_OBJECTS = {
         "type": "glass",
         "color": "blue",
         "dimensions": [0.028, 0.028, 0.06],
-        "default_pos": [0.21, 0.18, 0.035],
+        "default_pos": [0.18, 0.23, 0.035],
     },
     "glass2": {
         "body_name": "glass2",
@@ -124,14 +124,14 @@ KNOWN_OBJECTS = {
         "type": "glass",
         "color": "rose pink",
         "dimensions": [0.028, 0.028, 0.06],
-        "default_pos": [0.25, 0.11, 0.035],
+        "default_pos": [0.27, 0.05, 0.035],
     },
     "glass6": {
         "body_name": "glass6",
         "type": "glass",
         "color": "teal cyan",
         "dimensions": [0.028, 0.028, 0.06],
-        "default_pos": [0.13, 0.13, 0.035],
+        "default_pos": [0.13, 0.11, 0.035],
     },
     "box": {
         "body_name": "box",
@@ -139,5 +139,33 @@ KNOWN_OBJECTS = {
         "color": "cyan",
         "dimensions": [0.09, 0.09, 0.04],
         "default_pos": [0.11, 0.22, 0.025],
+    },
+    "bowl": {
+        "body_name": "bowl",
+        "type": "container",
+        "color": "cream ceramic",
+        "dimensions": [0.10, 0.10, 0.026],
+        "default_pos": [0.225, 0.155, 0.015],
+    },
+    "apple": {
+        "body_name": "apple",
+        "type": "fruit",
+        "color": "red",
+        "dimensions": [0.024, 0.024, 0.026],
+        "default_pos": [0.205, 0.138, 0.018],
+    },
+    "banana": {
+        "body_name": "banana",
+        "type": "fruit",
+        "color": "yellow",
+        "dimensions": [0.016, 0.038, 0.016],
+        "default_pos": [0.244, 0.166, 0.016],
+    },
+    "pear": {
+        "body_name": "pear",
+        "type": "fruit",
+        "color": "lime green",
+        "dimensions": [0.022, 0.022, 0.028],
+        "default_pos": [0.206, 0.174, 0.019],
     },
 }

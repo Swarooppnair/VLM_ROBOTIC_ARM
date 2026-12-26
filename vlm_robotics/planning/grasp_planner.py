@@ -24,25 +24,25 @@ class GraspPlanner:
         Generate sequence of waypoints for complete pick-and-place operation.
         Returns: (success, message, waypoints)
         """
-        # Grasp height depends on object type
+        # Grasp height depends on object type and current elevation
         if "bottle" in object_type or "glass" in object_type:
-            grasp_z = 0.030
-            hover = 0.08
-            place_z = max(0.045, dest_pos[2])
+            grasp_z = max(0.030, float(object_pos[2]))
+            hover = 0.085
+            place_z = max(0.045, float(dest_pos[2]))
         else:
             # Cube grasp: align gripper with center of 3cm cube
-            grasp_z = max(0.019, object_pos[2])
+            grasp_z = max(0.019, float(object_pos[2]))
             hover = self.hover_height
-            place_z = max(0.019, dest_pos[2])
+            place_z = max(0.019, float(dest_pos[2]))
 
-        pre_grasp = np.array([object_pos[0], object_pos[1], grasp_z + hover])
+        pre_grasp = np.array([object_pos[0], object_pos[1], min(0.32, grasp_z + hover)])
         grasp = np.array([object_pos[0], object_pos[1], grasp_z])
-        lift = np.array([object_pos[0], object_pos[1], grasp_z + self.lift_height])
+        lift = np.array([object_pos[0], object_pos[1], min(0.32, grasp_z + self.lift_height)])
 
         # Destination waypoints
-        pre_place = np.array([dest_pos[0], dest_pos[1], max(0.18, place_z + 0.08)])
+        pre_place = np.array([dest_pos[0], dest_pos[1], min(0.32, max(0.18, place_z + 0.08))])
         place = np.array([dest_pos[0], dest_pos[1], place_z])
-        retreat = np.array([dest_pos[0], dest_pos[1], max(0.20, place_z + 0.08)])
+        retreat = np.array([dest_pos[0], dest_pos[1], min(0.32, max(0.20, place_z + 0.08))])
 
         # Validate waypoints
         for name, pt in [("pre_grasp", pre_grasp), ("grasp", grasp), ("lift", lift),
@@ -74,13 +74,20 @@ class GraspPlanner:
     ) -> Tuple[bool, str, List[Dict[str, Any]]]:
         """Generate sequence of waypoints for pick-and-lift only."""
         if "bottle" in object_type or "glass" in object_type:
-            grasp_z = 0.030
+            grasp_z = max(0.030, float(object_pos[2]))
+            hover = 0.085
         else:
-            grasp_z = max(0.019, object_pos[2])
+            grasp_z = max(0.019, float(object_pos[2]))
+            hover = self.hover_height
 
-        pre_grasp = np.array([object_pos[0], object_pos[1], grasp_z + self.hover_height])
+        pre_grasp = np.array([object_pos[0], object_pos[1], min(0.32, grasp_z + hover)])
         grasp = np.array([object_pos[0], object_pos[1], grasp_z])
-        lift = np.array([object_pos[0], object_pos[1], max(0.12, grasp_z + self.lift_height)])
+        lift = np.array([object_pos[0], object_pos[1], min(0.32, max(0.14, grasp_z + self.lift_height))])
+
+        for name, pt in [("pre_grasp", pre_grasp), ("grasp", grasp), ("lift", lift)]:
+            valid, msg = self.validator.validate_cartesian_target(pt)
+            if not valid:
+                return False, f"Waypoint '{name}' failed safety validation: {msg}", []
 
         waypoints = [
             {"action": "open_gripper", "target_pos": None, "desc": "Opening gripper fingers"},

@@ -19,7 +19,7 @@ class GripperController:
     def open(self, duration: float = 1.5):
         """Open gripper fingers to maximum stroke with realistic pacing."""
         self.current_target = self.open_pos
-        arm_ctrl = self.env.data.ctrl[self.env.arm_actuator_ids].copy()
+        arm_ctrl = self.env.get_arm_ctrl()
         dt = 0.02
         steps = max(5, int(duration / dt))
         for _ in range(steps):
@@ -33,7 +33,7 @@ class GripperController:
     def close(self, duration: float = 1.5):
         """Pinch gripper fingers to grasp an object with realistic pacing."""
         self.current_target = self.close_pos
-        arm_ctrl = self.env.data.ctrl[self.env.arm_actuator_ids].copy()
+        arm_ctrl = self.env.get_arm_ctrl()
         dt = 0.02
         steps = max(5, int(duration / dt))
         for _ in range(steps):

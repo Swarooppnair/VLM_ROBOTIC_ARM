@@ -28,7 +28,7 @@ class SimulationEnvironment:
         self.scene_path = scene_path
         self.width = width
         self.height = height
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.gl_lock = threading.RLock()
         self._viewer_active = False
         self._is_idle = True
@@ -68,20 +68,21 @@ class SimulationEnvironment:
 
     def reset(self):
         """Reset simulation physics and set robot to home pose."""
-        mujoco.mj_resetData(self.model, self.data)
+        with self.lock:
+            mujoco.mj_resetData(self.model, self.data)
 
-        # Set default joint positions
-        for i, q in enumerate(HOME_POSE):
-            self.data.qpos[self.arm_qpos_adrs[i]] = q
-            self.data.ctrl[self.arm_actuator_ids[i]] = q
+            # Set default joint positions
+            for i, q in enumerate(HOME_POSE):
+                self.data.qpos[self.arm_qpos_adrs[i]] = q
+                self.data.ctrl[self.arm_actuator_ids[i]] = q
 
-        # Gripper open
-        self.data.qpos[self.gripper_qpos_adr] = GRIPPER_OPEN
-        self.data.ctrl[self.gripper_actuator_id] = GRIPPER_OPEN
+            # Gripper open
+            self.data.qpos[self.gripper_qpos_adr] = GRIPPER_OPEN
+            self.data.ctrl[self.gripper_actuator_id] = GRIPPER_OPEN
 
-        # Settle simulation physics
-        for _ in range(300):
-            mujoco.mj_step(self.model, self.data)
+            # Settle simulation physics
+            for _ in range(300):
+                mujoco.mj_step(self.model, self.data)
 
     def step(self, n_steps: int = 1):
         """Advance physics simulation by n steps."""
@@ -91,51 +92,77 @@ class SimulationEnvironment:
 
     def set_control(self, arm_targets: np.ndarray, gripper_target: Optional[float] = None):
         """Set position actuator control inputs."""
-        for i in range(4):
-            self.data.ctrl[self.arm_actuator_ids[i]] = float(arm_targets[i])
-        if gripper_target is not None:
-            self.data.ctrl[self.gripper_actuator_id] = float(gripper_target)
+        with self.lock:
+            for i in range(4):
+                self.data.ctrl[self.arm_actuator_ids[i]] = float(arm_targets[i])
+            if gripper_target is not None:
+                self.data.ctrl[self.gripper_actuator_id] = float(gripper_target)
+
+    def get_arm_ctrl(self) -> np.ndarray:
+        """Get current 4-DOF arm actuator control targets safely."""
+        with self.lock:
+            return self.data.ctrl[self.arm_actuator_ids].copy()
+
+    def get_qpos_qvel(self) -> Tuple[np.ndarray, np.ndarray]:
+        """Thread-safe snapshot of generalized positions and velocities."""
+        with self.lock:
+            return self.data.qpos.copy(), self.data.qvel.copy()
+
+    def get_camera_extrinsics(self, cam_id: int) -> Tuple[np.ndarray, np.ndarray]:
+        """Thread-safe read of camera world position and orientation matrix."""
+        with self.lock:
+            pos = self.data.cam_xpos[cam_id].copy()
+            rot_mat = self.data.cam_xmat[cam_id].reshape(3, 3).copy()
+            return pos, rot_mat
 
     def get_arm_joint_positions(self) -> np.ndarray:
         """Get current 4-DOF arm joint angles."""
-        return np.array([self.data.qpos[adr] for adr in self.arm_qpos_adrs], dtype=np.float64)
+        with self.lock:
+            return np.array([self.data.qpos[adr] for adr in self.arm_qpos_adrs], dtype=np.float64)
 
     def get_gripper_position(self) -> float:
         """Get current gripper opening displacement."""
-        return float(self.data.qpos[self.gripper_qpos_adr])
+        with self.lock:
+            return float(self.data.qpos[self.gripper_qpos_adr])
 
     def get_ee_position(self) -> np.ndarray:
         """Get 3D world position of the end-effector link."""
-        return self.data.xpos[self.ee_body_id].copy()
+        with self.lock:
+            return self.data.xpos[self.ee_body_id].copy()
 
     def get_grasp_position(self) -> np.ndarray:
         """Get 3D world position of the grasp center between the gripper pads."""
-        if self.grasp_site_id != -1:
-            return self.data.site_xpos[self.grasp_site_id].copy()
-        return self.data.xpos[self.ee_body_id].copy()
+        with self.lock:
+            if self.grasp_site_id != -1:
+                return self.data.site_xpos[self.grasp_site_id].copy()
+            return self.data.xpos[self.ee_body_id].copy()
 
     def get_ee_orientation(self) -> np.ndarray:
         """Get 3x3 rotation matrix of the end-effector."""
-        return self.data.xmat[self.ee_body_id].reshape(3, 3).copy()
+        with self.lock:
+            return self.data.xmat[self.ee_body_id].reshape(3, 3).copy()
 
     def get_object_position(self, object_name: str) -> Optional[np.ndarray]:
         """Query real-time 3D position of an object body."""
         body_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, object_name)
         if body_id == -1:
             return None
-        return self.data.xpos[body_id].copy()
+        with self.lock:
+            return self.data.xpos[body_id].copy()
 
     def get_all_object_positions(self) -> Dict[str, np.ndarray]:
         """Return positions of all tracked workspace objects."""
         names = [
             "red_cube", "blue_cube", "green_cube", "orange_cube",
-            "bottle", "glass1", "glass2", "glass3", "glass4", "glass5", "glass6", "box"
+            "bottle", "glass1", "glass2", "glass3", "glass4", "glass5", "glass6",
+            "box", "bowl", "apple", "banana", "pear"
         ]
         positions = {}
-        for name in names:
-            pos = self.get_object_position(name)
-            if pos is not None:
-                positions[name] = pos
+        with self.lock:
+            for name in names:
+                body_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, name)
+                if body_id != -1:
+                    positions[name] = self.data.xpos[body_id].copy()
         return positions
 
     def render_rgb(self, camera_name: str = DEFAULT_CAMERA) -> np.ndarray:
@@ -190,26 +217,30 @@ class SimulationEnvironment:
     def open_viewer(self):
         """Open interactive 3D viewer window safely."""
         with self.gl_lock:
-            try:
-                import mujoco.viewer
-                self.viewer = mujoco.viewer.launch_passive(self.model, self.data)
-                self._viewer_active = True
-                self._viewer_thread = threading.Thread(target=self._viewer_loop, daemon=True)
-                self._viewer_thread.start()
-                print("Interactive 3D Viewer launched.")
-            except Exception as e:
-                print(f"Interactive viewer could not be launched: {e}")
+            with self.lock:
+                try:
+                    import mujoco.viewer
+                    self.viewer = mujoco.viewer.launch_passive(self.model, self.data)
+                    self._viewer_active = True
+                    self._viewer_thread = threading.Thread(target=self._viewer_loop, daemon=True)
+                    self._viewer_thread.start()
+                    print("Interactive 3D Viewer launched.")
+                except Exception as e:
+                    print(f"Interactive viewer could not be launched: {e}")
 
     def close_viewer(self):
         """Safely close 3D viewer."""
         self._viewer_active = False
+        if self._viewer_thread is not None and self._viewer_thread.is_alive():
+            self._viewer_thread.join(timeout=0.5)
         with self.gl_lock:
-            if self.viewer is not None:
-                try:
-                    self.viewer.close()
-                except Exception:
-                    pass
-                self.viewer = None
+            with self.lock:
+                if self.viewer is not None:
+                    try:
+                        self.viewer.close()
+                    except Exception:
+                        pass
+                    self.viewer = None
 
     def close(self):
         """Clean shutdown of both renderer and viewer."""
